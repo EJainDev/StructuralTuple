@@ -1,6 +1,15 @@
-export module structural_tuple;
+module;
 
-import std;
+#include <array>
+#include <cstddef>
+#include <meta>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+export module structural_tuple;
 
 namespace structural_tuple {
 
@@ -51,7 +60,7 @@ struct tuple {
   }
 
   static constexpr auto nsdms = std::define_static_array(
-      std::meta::nonstatic_data_members_of(^^storage, std::meta::access_context::current()));
+      std::meta::nonstatic_data_members_of(^^storage, std::meta::access_context::unprivileged()));
   static constexpr auto types_refl =
       std::define_static_array(std::array<std::meta::info, sizeof...(Ts)>{(^^Ts)...});
 
@@ -139,13 +148,9 @@ consteval auto get_all_types() {
   return std::define_static_array(all_types);
 }
 
-template <tuple_t Result, tuple_t Current, std::size_t Offset>
-constexpr void tuple_insert(Result& result, const Current& current) {
-  static constexpr auto idx_seq = std::make_index_sequence<Current::size()>{};
-
-  template for (constexpr auto i : idx_seq) {
-    result.template get<Offset + i>() = current.template get<i>();
-  }
+template <std::size_t Offset, tuple_t Result, tuple_t Current, std::size_t... Is>
+constexpr void tuple_insert(Result& result, const Current& current, std::index_sequence<Is...>) {
+  ((result.template get<Offset + Is>() = current.template get<Is>()), ...);
 }
 
 template <std::size_t N>
@@ -153,7 +158,7 @@ consteval auto compute_prefix_sums(const std::array<std::size_t, N>& sizes) {
   std::array<std::size_t, N> prefix_sums{};
   prefix_sums[0] = 0;
   for (std::size_t i = 1; i < N; ++i) {
-    prefix_sums[i] = sizes[i] + prefix_sums[i - 1];
+    prefix_sums[i] = sizes[i - 1] + prefix_sums[i - 1];
   }
   return prefix_sums;
 }
@@ -171,12 +176,12 @@ constexpr tuple_cat_t<Tuples...> tuple_cat(Tuples&&... tuples) {
       std::array<std::size_t, sizeof...(Tuples)>{std::remove_cvref_t<Tuples>::size()...};
   constexpr auto sizes = compute_prefix_sums(pre_sizes);
 
-  static constexpr auto idx_seq = std::make_index_sequence<sizeof...(Tuples)>{};
-
-  template for (constexpr auto i : idx_seq) {
-    tuple_insert<std::remove_cvref_t<Result>, std::remove_cvref_t<decltype(tuples...[i])>,
-                 sizes[i]>(result, tuples...[i]);
-  }
+  // Expand the indices directly. clang-p2996 skips template for over integer_sequence.
+  [&]<std::size_t... Is>(std::index_sequence<Is...>) {
+    (tuple_insert<sizes[Is]>(result, tuples,
+                             std::make_index_sequence<std::remove_cvref_t<Tuples>::size()>{}),
+     ...);
+  }(std::index_sequence_for<Tuples...>{});
 
   return result;
 }

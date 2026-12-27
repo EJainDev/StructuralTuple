@@ -2,16 +2,9 @@ cmake_minimum_required(VERSION 4.3)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-if(CMAKE_VERSION VERSION_LESS_EQUAL 4.3)
-  set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "451f2fe2-a8a2-47c3-bc32-94786d8fc91b")
-elseif(CMAKE_VERSION VERSION_GREATER_EQUAL 4.4)
-  set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
-endif()
-set(CMAKE_CXX_MODULE_STD 1)
-
 project(
   StructuralTuple
-  VERSION 1.0.0.0
+  VERSION 1.1.0
   LANGUAGES CXX)
 
 option(BUILD_TESTS "Enable building of tests" OFF)
@@ -26,9 +19,14 @@ endif()
 
 # Library
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -freflection")
-
 add_library(structural_tuple STATIC)
+add_library(structural_tuple::structural_tuple ALIAS structural_tuple)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+  target_compile_options(structural_tuple PUBLIC -freflection-latest -stdlib=libc++)
+  target_link_options(structural_tuple PUBLIC -stdlib=libc++)
+else()
+  target_compile_options(structural_tuple PUBLIC -freflection)
+endif()
 target_sources(
   structural_tuple
   PUBLIC FILE_SET

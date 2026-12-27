@@ -1,7 +1,11 @@
 #include <gtest/gtest.h>
+#include <meta>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 
 import structural_tuple;
-import std;
 
 using namespace structural_tuple;
 
@@ -137,4 +141,11 @@ TEST(StructuralTupleTest, TupleCatCombinesMultipleTuples) {
   EXPECT_DOUBLE_EQ(get<1>(combined), 2.5);
   EXPECT_EQ(get<2>(combined), "hello");
   EXPECT_TRUE(get<3>(combined));
+}
+
+TEST(StructuralTupleTest, TupleCatWithUnequalSizesAndEmptyTuple) {
+  auto combined = structural_tuple::tuple_cat(tuple<int>{1}, tuple<>{}, tuple<int, int>{2, 3});
+  EXPECT_EQ(get<0>(combined), 1);
+  EXPECT_EQ(get<1>(combined), 2);
+  EXPECT_EQ(get<2>(combined), 3);
 }

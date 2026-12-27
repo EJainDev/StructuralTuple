@@ -10,3 +10,4 @@ build/
 !.clangd
 
 CMakeUserPresets.json
+!.devcontainer

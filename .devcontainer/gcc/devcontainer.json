@@ -1,0 +1,15 @@
+{
+  "name": "GCC 16.2",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": "..",
+    "args": {
+      "BASE": "gcc:16.2.0-trixie"
+    }
+  },
+  "containerEnv": {
+    "CC": "gcc",
+    "CXX": "g++"
+  },
+  "remoteUser": "root"
+}
